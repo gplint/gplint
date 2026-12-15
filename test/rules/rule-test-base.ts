@@ -1,5 +1,5 @@
 import {assert} from 'chai';
-import _ from 'lodash';
+import template from 'lodash.template';
 import * as linter from '../../src/linter.js';
 import { ErrorData, Rule, RuleSubConfig } from '../../src/types.js';
 
@@ -16,7 +16,7 @@ export function createRuleTest(rule: Rule, messageTemplate: string): RunTestFunc
 		const expectedErrors = expected.map(function(error: RuleErrorTemplate) {
 			return {
 				rule: rule.name,
-				message: _.template(messageTemplate)(error.messageElements),
+				message: template(messageTemplate)(error.messageElements),
 				line: error.line,
 				column: error.column,
 			};

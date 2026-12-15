@@ -14,12 +14,14 @@ jobs:
 
     strategy:
       matrix:
-        gplint-version: ['latest']
         # Add or remove versions as needed. Examples:
         # 'latest'       - the most recent version
         # '2.5.1'        - specific version
         # '2.x'          - latest in 2.x range
         # '^2.5.0'       - caret (compatible) version
+        project-version: ['latest']
+        project-name: ['gplint']
+
 
     steps:
       - name: Set up Node.js
@@ -27,19 +29,19 @@ jobs:
         with:
           node-version: lts/*
 
-      - name: Install gplint version ${{ matrix.gplint-version }} from npm
-        run: npm install gplint@${{ matrix.gplint-version }}
+      - name: Install ${{ matrix.project-name }} version ${{ matrix.project-version }} from npm
+        run: npm install ${{ matrix.project-name }}@${{ matrix.project-version }}
 
       - name: Check for vulnerabilities
         id: audit
         run: |
-          npm audit --json > audit_report_${{ matrix.gplint-version }}.json 2>&1 || true
-          cat audit_report_${{ matrix.gplint-version }}.json
+          npm audit --json > audit_report_${{ matrix.project-version }}.json 2>&1 || true
+          cat audit_report_${{ matrix.project-version }}.json
 
       - name: Parse audit results
         id: parse
         run: |
-          VULNERABILITY_COUNT=$(cat audit_report_${{ matrix.gplint-version }}.json | jq '.metadata.vulnerabilities.total // 0')
+          VULNERABILITY_COUNT=$(cat audit_report_${{ matrix.project-version }}.json | jq '.metadata.vulnerabilities.total // 0')
           echo "vulnerability_count=$VULNERABILITY_COUNT" >> $GITHUB_OUTPUT
 
       - name: Create issue if vulnerabilities found
@@ -48,9 +50,9 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const auditReport = JSON.parse(fs.readFileSync('audit_report_${{ matrix.gplint-version }}.json', 'utf8'));
+            const auditReport = JSON.parse(fs.readFileSync('audit_report_${{ matrix.project-version }}.json', 'utf8'));
 
-            const version = '${{ matrix.gplint-version }}';
+            const version = '${{ matrix.project-version }}';
             const vulnerabilityCount = auditReport.metadata.vulnerabilities.total || 0;
             const criticalCount = auditReport.metadata.vulnerabilities.critical || 0;
             const highCount = auditReport.metadata.vulnerabilities.high || 0;
@@ -77,11 +79,11 @@ jobs:
               }
             }
 
-            const title = `🚨 Security Alert: Vulnerabilities Found in gplint@${version}`;
+            const title = `🚨 Security Alert: Vulnerabilities Found in {name}@${version}`;
             const body = `
             ## Dependency Vulnerability Report
 
-            **Package:** gplint@${version}
+            **Package:** {name}@${version}
             **Scan Date:** ${new Date().toISOString()}
 
             ### Summary
@@ -114,7 +116,7 @@ jobs:
 
             const existingIssue = issues.data.find(issue =>
               issue.title.includes('Security Alert') &&
-              issue.title.includes(`gplint@${version}`)
+              issue.title.includes(`{name}@${version}`)
             );
 
             if (existingIssue) {
@@ -141,13 +143,12 @@ jobs:
       - name: Report clean status
         if: steps.parse.outputs.vulnerability_count == '0'
         run: |
-          echo "✅ No vulnerabilities found in gplint@${{ matrix.gplint-version }}"
+          echo "✅ No vulnerabilities found in ${{ matrix.project-name }}@${{ matrix.project-version }}"
 
       - name: Upload audit report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: npm-audit-report-${{ matrix.gplint-version }}
-          path: audit_report_${{ matrix.gplint-version }}.json
+          name: npm-audit-report-${{ matrix.project-version }}
+          path: audit_report_${{ matrix.project-version }}.json
           retention-days: 30
-
