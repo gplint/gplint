@@ -1,5 +1,4 @@
 import {assert} from 'chai';
-import template from 'lodash.template';
 import * as linter from '../../src/linter.js';
 import { ErrorData, Rule, RuleSubConfig } from '../../src/types.js';
 
@@ -11,12 +10,19 @@ interface RuleErrorTemplate {
 
 type RunTestFunction = (featureFile: string, configuration: RuleSubConfig<unknown>, expected: RuleErrorTemplate[]) => Promise<void> ;
 
+function interpolateMessage(messageTemplate: string, values: RuleErrorTemplate['messageElements'] = {}): string {
+	return messageTemplate.replace(/<%=\s*([A-Za-z_$][\w$]*)\s*%>/g, (_match, key: string) => {
+		const value = Object.hasOwn(values, key) ? values[key] : undefined;
+		return value == null ? '' : String(value);
+	});
+}
+
 export function createRuleTest(rule: Rule, messageTemplate: string): RunTestFunction {
 	return async function runTest(featureFile: string, configuration: RuleSubConfig<unknown>, expected: RuleErrorTemplate[]): Promise<void> {
 		const expectedErrors = expected.map(function(error: RuleErrorTemplate) {
 			return {
 				rule: rule.name,
-				message: template(messageTemplate)(error.messageElements),
+				message: interpolateMessage(messageTemplate, error.messageElements),
 				line: error.line,
 				column: error.column,
 			};
