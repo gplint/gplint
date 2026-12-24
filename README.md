@@ -80,3 +80,10 @@ Run it, checking the Gherkin files you have on `test/features` folder.
 ```shell
 gplint tests/features
 ```
+
+## Editor integration
+
+Prefer to see gplint results as you write? Install the
+[GPLint VS Code extension](https://marketplace.visualstudio.com/items?itemName=qaclique.vscode-gplint)
+(also available on [Open VSX](https://open-vsx.org/extension/qaclique/vscode-gplint))
+to get red squiggly lines in your editor, showing lint errors as you type.
