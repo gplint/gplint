@@ -21,7 +21,6 @@ import {
 } from './types.js';
 import { RuleErrors } from './errors.js';
 import { readAndParseFile } from './linter.js';
-import {safePathJoin} from './utils.js';
 
 const LEVELS = [
 	'off',
@@ -42,9 +41,12 @@ export async function getAllRules(additionalRulesDirs?: string[]): Promise<Rules
 
 	for (let rulesDir of rulesDirs) {
 		rulesDir = path.resolve(rulesDir);
-		const rulesWildcard = safePathJoin(rulesDir, '*.?(c|m)@(j|t)s'); // .js, .cjs, .mjs (and TS equivalents)
+		const rulesWildcard = '*.?(c|m)@(j|t)s'; // .js, .cjs, .mjs (and TS equivalents)
+		// An absolute pattern finds nothing on another Windows drive, or when rulesDir contains glob characters.
 		for (const file of await glob(rulesWildcard, {
-			ignore: safePathJoin(rulesDir, '**/*.d.?(c|m)ts')
+			absolute: true,
+			cwd: rulesDir,
+			ignore: '**/*.d.?(c|m)ts',
 		})) {
 			const rule = await import(pathToFileURL(file).toString()) as Rule;
 			rules[rule.name] = rule;
