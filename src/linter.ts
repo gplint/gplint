@@ -76,35 +76,49 @@ export async function readAndParseFile(filePath: string): Promise<GherkinData> {
 
 export async function lintInit(files: string[], args?: CliArgs, additionalRulesDirs?: string[]): Promise<ErrorsByFile[]> {
 	const configuration = await configParser.getConfiguration(args, additionalRulesDirs);
-	return lint(files, configuration, additionalRulesDirs, args.fix);
+	return args.sequential ? lintSequential(files, configuration, additionalRulesDirs, args.fix) : lint(files, configuration, additionalRulesDirs, args.fix);
 }
 
 export async function lint(files: string[], configuration?: RulesConfig, additionalRulesDirs?: string[], autoFix?: boolean): Promise<ErrorsByFile[]> {
 	const results = [] as ErrorsByFile[];
 
 	await Promise.all(files.map(async (f) => {
-		let perFileErrors: RuleErrors;
-
-		try {
-			const gherkinData = await readAndParseFile(f);
-			perFileErrors = await rules.runAllEnabledRules(gherkinData, configuration, additionalRulesDirs, autoFix);
-		} catch (parsingErrors) {
-			if (parsingErrors instanceof RuleErrors) {
-				perFileErrors = parsingErrors;
-			} else {
-				throw parsingErrors;
-			}
-		} finally {
-			const fileErrors = {
-				filePath: fs.realpathSync(f),
-				errors: _sortBy(perFileErrors?.getErrors(), 'line')
-			} as ErrorsByFile;
-
-			results.push(fileErrors);
-		}
+		await _lint(f, results, configuration, additionalRulesDirs, autoFix);
 	}));
 
 	return results;
+}
+
+export async function lintSequential(files: string[], configuration?: RulesConfig, additionalRulesDirs?: string[], autoFix?: boolean): Promise<ErrorsByFile[]> {
+	const results = [] as ErrorsByFile[];
+
+	for (const f of files) {
+		await _lint(f, results, configuration, additionalRulesDirs, autoFix);
+	}
+
+	return results;
+}
+
+async function _lint(f: string, results: ErrorsByFile[], configuration?: RulesConfig, additionalRulesDirs?: string[], autoFix?: boolean): Promise<void> {
+	let perFileErrors: RuleErrors;
+
+	try {
+		const gherkinData = await readAndParseFile(f);
+		perFileErrors = await rules.runAllEnabledRules(gherkinData, configuration, additionalRulesDirs, autoFix);
+	} catch (parsingErrors) {
+		if (parsingErrors instanceof RuleErrors) {
+			perFileErrors = parsingErrors;
+		} else {
+			throw parsingErrors;
+		}
+	} finally {
+		const fileErrors = {
+			filePath: fs.realpathSync(f),
+			errors: _sortBy(perFileErrors?.getErrors(), 'line')
+		} as ErrorsByFile;
+
+		results.push(fileErrors);
+	}
 }
 
 function processFatalErrors(errors: GherkinError[]): RuleError[] {
