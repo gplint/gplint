@@ -80,3 +80,7 @@ Run it, checking the Gherkin files you have on `test/features` folder.
 ```shell
 gplint tests/features
 ```
+
+## Integrations
+
+We have integrations with some tools, check the documentation for more details: https://gplint.github.io/docs/integrations
