@@ -5,3 +5,4 @@ export * from './ignore.js';
 export * from './max-warnings.js';
 export * from './rule-overwrite.js';
 export * from './rulesdir.js';
+export * from './sequential.js';

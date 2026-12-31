@@ -11,6 +11,7 @@ export const builder = {};
 export interface CliArgs extends CommandModule {
 	config: string
 	fix: boolean
+	sequential: boolean
 	format: string
 	ignore?: string[]
 	maxWarnings: number
