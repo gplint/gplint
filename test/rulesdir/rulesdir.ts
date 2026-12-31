@@ -1,7 +1,10 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import * as path from 'path';
 import {expect} from 'chai';
 import * as linter from '../../src/linter.js';
+import { getAllRules } from '../../src/rules.js';
 
 describe('rulesdir CLI option', function() {
 	it('loads additional rules from specified directories', async function() {
@@ -93,5 +96,17 @@ describe('rulesdir CLI option', function() {
 				filePath: featureFile
 			}
 		]);
+	});
+
+	it('loads additional rules from a directory with glob characters in its name', async function() {
+		const cwd = path.dirname(fileURLToPath(import.meta.url));
+		const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gplint-'));
+		const rulesDir = path.join(tempDir, 'rules (team) [a]');
+		try {
+			fs.cpSync(path.join(cwd, 'rules'), rulesDir, {recursive: true});
+			expect(await getAllRules([rulesDir])).to.include.keys('custom', 'indentation');
+		} finally {
+			fs.rmSync(tempDir, {recursive: true});
+		}
 	});
 });
